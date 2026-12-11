@@ -1,6 +1,5 @@
 package me.dischat.main;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.OnlineStatus;
@@ -9,6 +8,8 @@ import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
+import net.dv8tion.jda.api.interactions.commands.OptionType;
+import net.dv8tion.jda.api.interactions.commands.build.SubcommandData;
 import net.dv8tion.jda.api.requests.GatewayIntent;
 import net.dv8tion.jda.api.utils.concurrent.Task;
 import net.fabricmc.api.ModInitializer;
@@ -16,6 +17,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.PlainTextContents.LiteralContents;
@@ -32,6 +34,7 @@ import java.util.Properties;
 import java.util.Scanner;
 
 import static com.mojang.brigadier.arguments.StringArgumentType.getString;
+import static net.dv8tion.jda.api.interactions.commands.build.Commands.slash;
 import static net.minecraft.commands.Commands.literal;
 
 public class Main implements ModInitializer {
@@ -88,7 +91,7 @@ public class Main implements ModInitializer {
                     return 1;
                 }))
                 .then(literal("auth")
-                        .then(net.minecraft.commands.Commands.argument("userID", StringArgumentType.greedyString())
+                        .then(net.minecraft.commands.Commands.argument("userID", StringArgument.greedyString())
                                 .executes( (context) -> {
                                     String id= getString(context,"userID");
                                     if(discordConnected) {
@@ -119,7 +122,7 @@ public class Main implements ModInitializer {
                                     return 1;
                                 })))
                 .then(literal("unAuth")
-                        .then(net.minecraft.commands.Commands.argument("userID", StringArgumentType.greedyString())
+                        .then(net.minecraft.commands.Commands.argument("userID", StringArgument.greedyString())
                                 .executes( (context) -> {
                                     String id= getString(context,"userID");
                                     if(discordAdmins.ids.contains(id)){
@@ -133,7 +136,7 @@ public class Main implements ModInitializer {
 
                                     return 1;
                                 })))
-                .then(literal("status").then(net.minecraft.commands.Commands.argument("status",StringArgumentType.greedyString())
+                .then(literal("status").then(net.minecraft.commands.Commands.argument("status",StringArgument.greedyString())
                         .executes((context -> {
                             if(discordConnected) {
                                 botStatus= getString(context,"status");
@@ -226,6 +229,7 @@ public class Main implements ModInitializer {
                  .enableIntents(GatewayIntent.MESSAGE_CONTENT,GatewayIntent.GUILD_MEMBERS)
                 .addEventListeners(new ReadyListener())
                 .addEventListeners(new MessageReceived())
+                .addEventListeners(new AutoFill())
                 .build();
 
         // optionally block until JDA is ready
@@ -261,13 +265,30 @@ public class Main implements ModInitializer {
 
         jda.getPresence().setPresence(OnlineStatus.ONLINE, Activity.of(Activity.ActivityType.CUSTOM_STATUS,botStatus));
         Message.suppressContentIntentWarning();//prevent a warning from being sent to std out about message intent
+        discordServer.updateCommands().addCommands(
+                slash("list","List online players"),
+                //team <list> [<team name>]    list teams on the server or list the players on a team
+                slash("team","get player team infd").addSubcommands(new SubcommandData("list","List teams").addOption(OptionType.STRING,"team","Get the players on this team", false, true)),
+                slash("version", "get server version info"),
+
+                //gamemode <player> <mode>    set the gamemode of a player
+                slash("gamemode", "set the game mode of a player").addOption(OptionType.STRING,"player", "The player to change", true, true).addOption(OptionType.STRING,"gamemode","The game mode to chaneg to",true, true),
+                //kickMC <player> [<reason>]    kick a player from the server
+                slash("kick", "kick a player from the server").addOption(OptionType.STRING,"player", "The player to kick", true, true).addOption(OptionType.STRING, "reason","Why were they kicked", false, false),
+                //pos <player>    get the position of a player
+                slash("pos","get the position of a plyer").addOption(OptionType.STRING,"player", "The player to get the position of", true, true),
+                //tp <player> <x> <y> <z>    teleport a player to that position
+                slash("tp", "teleport a player").addOption(OptionType.STRING,"player", "The player to teleport", true, true).addOption(OptionType.NUMBER, "x","The new x pos", true).addOption(OptionType.NUMBER, "y","The new y pos", true).addOption(OptionType.NUMBER, "z","The new z pos", true),
+                //whitelist <add | remove> <player>     add or remove a player from the whitelist*/
+                slash("whitelist","add or remove players from the whitelist").addOption(OptionType.STRING,"whitelist_function","The whitelist opperation to preform", true, true).addOption(OptionType.STRING,"player", "The player to effect", true, true)
+        ).queue( e -> LOGGER.info("Successfully registed slash commands"), e-> LOGGER.error("Failed to register slash commands",e));
     }
 
 
 
     public static void shutDown(){
         LOGGER.info("JDA awaiting shut down");
-        jda.shutdown();
+        jda.shutdownNow();
         try {
             jda.awaitShutdown();
         } catch (InterruptedException e) {

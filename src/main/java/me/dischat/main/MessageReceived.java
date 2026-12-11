@@ -252,7 +252,7 @@ public class MessageReceived extends ListenerAdapter {
                 if(contentSections.length==2) {
                     String teams = String.join("\n", scb.getTeamNames());
 
-                    channel.sendMessage("The server has the folowing teams:\n"+teams).queue();
+                    channel.sendMessage("The server has the following teams:\n"+teams).queue();
                 }else {
                     for(int i=2;i<contentSections.length;i++){
                         String lookForTeam = contentSections[i];
@@ -261,7 +261,7 @@ public class MessageReceived extends ListenerAdapter {
                             channel.sendMessage("Did not find a team named: "+lookForTeam).queue();
                         }else{
                             String teamMembers = String.join(", ",team.getPlayers());
-                            channel.sendMessage("The team "+lookForTeam+" has the folowing members: ["+teamMembers+"]").queue();
+                            channel.sendMessage("The team "+lookForTeam+" has the following members: ["+teamMembers+"]").queue();
                         }
                     }
                 }
