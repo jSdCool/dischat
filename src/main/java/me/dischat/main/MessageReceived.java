@@ -152,24 +152,7 @@ public class MessageReceived extends ListenerAdapter {
 
                 if(Main.pm.getPlayerNamesArray().length>0&&hasPlayer(contentSections[1])) {
                     ServerPlayer player = Main.pm.getPlayerByName(contentSections[1]);
-                    GameType mode=GameType.DEFAULT_MODE;
-                    switch(contentSections[2]){
-                        case "creative":
-                            mode=GameType.CREATIVE;
-                            break;
-                        case "survival":
-                            mode=GameType.SURVIVAL;
-                            break;
-                        case "adventure":
-                            mode=GameType.ADVENTURE;
-                            break;
-                        case "spectator":
-                            mode=GameType.SPECTATOR;
-                            break;
-                        default:
-                            channel.sendMessage("invalid gamemode").queue();
-
-                    }
+                    GameType mode=GameType.byName(contentSections[2]);
                     player.setGameMode(mode);
                     channel.sendMessage("gamemode updated").queue();
                     player.sendSystemMessage(MutableComponent.create(new LiteralContents("gamemode updated")));
@@ -224,7 +207,7 @@ public class MessageReceived extends ListenerAdapter {
                 GameProfile gp = profileOptional.get();
                 UserWhiteList whitelist = Main.pm.getWhiteList();
                 if(!whitelist.isWhiteListed(new NameAndId(gp))){
-                    channel.sendMessage("That player is not currely whitelisted").queue();
+                    channel.sendMessage("That player is not currently whitelisted").queue();
                     return;
                 }
                 UserWhiteListEntry whitelistEntry = new UserWhiteListEntry(new NameAndId(gp));
@@ -321,7 +304,7 @@ public class MessageReceived extends ListenerAdapter {
 
     }
 
-    boolean hasPlayer(String name){
+    static boolean hasPlayer(String name){
         List<ServerPlayer> players = Main.pm.getPlayers();
         for (ServerPlayer player : players) {
             if (player.getName().getString().equals(name)) {

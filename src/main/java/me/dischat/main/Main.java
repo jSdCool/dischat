@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory;
 
 import javax.security.auth.login.LoginException;
 import java.io.*;
+import java.time.Duration;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Properties;
@@ -230,6 +231,7 @@ public class Main implements ModInitializer {
                 .addEventListeners(new ReadyListener())
                 .addEventListeners(new MessageReceived())
                 .addEventListeners(new AutoFill())
+                .addEventListeners(new SlashCommandListener())
                 .build();
 
         // optionally block until JDA is ready
@@ -280,7 +282,7 @@ public class Main implements ModInitializer {
                 //tp <player> <x> <y> <z>    teleport a player to that position
                 slash("tp", "teleport a player").addOption(OptionType.STRING,"player", "The player to teleport", true, true).addOption(OptionType.NUMBER, "x","The new x pos", true).addOption(OptionType.NUMBER, "y","The new y pos", true).addOption(OptionType.NUMBER, "z","The new z pos", true),
                 //whitelist <add | remove> <player>     add or remove a player from the whitelist*/
-                slash("whitelist","add or remove players from the whitelist").addOption(OptionType.STRING,"whitelist_function","The whitelist opperation to preform", true, true).addOption(OptionType.STRING,"player", "The player to effect", true, true)
+                slash("whitelist","add or remove players from the whitelist").addOption(OptionType.STRING,"whitelist_function","The whitelist opperation to preform", true, true).addOption(OptionType.STRING,"player", "The player to effect", true, false)
         ).queue( e -> LOGGER.info("Successfully registed slash commands"), e-> LOGGER.error("Failed to register slash commands",e));
     }
 
@@ -290,7 +292,11 @@ public class Main implements ModInitializer {
         LOGGER.info("JDA awaiting shut down");
         jda.shutdownNow();
         try {
-            jda.awaitShutdown();
+            //try to force shutdown every second until it is shut down
+            while(!jda.awaitShutdown(Duration.ofSeconds(1))){
+                jda.awaitShutdown();
+            }
+            LOGGER.info("Finished shutting down JDA");
         } catch (InterruptedException e) {
             LOGGER.error("Error shutting down JDA",e);
         }
